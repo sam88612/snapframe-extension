@@ -3,17 +3,17 @@
 
 export const MONETIZATION = {
   // Optional Pro checkout URL (Lemon Squeezy / Gumroad / Stripe Payment Link)
-  // Leave blank to show a "Coming Soon / Contact" message or plug in your live checkout URL.
-  proCheckoutUrl: "https://your-store.lemonsqueezy.com/checkout/buy/snapframe-pro",
+  // Leave blank while running in Free Launch Edition so there are zero broken links during review.
+  proCheckoutUrl: "",
   // Lemon Squeezy license validation endpoint (works out of the box when you sell via Lemon Squeezy)
   licenseValidateApi: "https://api.lemonsqueezy.com/v1/licenses/validate",
-  // Set to true to keep Pro features free during initial launch to gather 5-star reviews faster
-  freeLaunchPromo: false,
+  // Keeps all features unlocked during initial Chrome Web Store launch for fast approval & 5-star reviews
+  freeLaunchPromo: true,
 
-  // Tasteful non-intrusive affiliate/sponsor card shown at the bottom of the Studio sidebar.
-  // Replace with your real affiliate link (e.g., Hosting, VPN, Notion, Cloudflare, SaaS tools).
+  // Tasteful non-intrusive resource/affiliate card shown at the bottom of the Studio sidebar.
+  // Replace url with your real affiliate link once ready.
   sponsorCard: {
-    enabled: true,
+    enabled: false,
     badge: "RECOMMENDED",
     title: "Need fast global hosting?",
     desc: "Deploy your sites & tools in seconds with generous free tiers.",

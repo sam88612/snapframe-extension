@@ -7,18 +7,20 @@ import struct
 import zlib
 
 
-def write_png(path, width, height, pixels_rgba):
+def write_png(path, width, height, pixels, rgba=True):
     def chunk(tag, data):
         return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", zlib.crc32(tag + data) & 0xFFFFFFFF)
 
+    channels = 4 if rgba else 3
+    color_type = 6 if rgba else 2
     raw = bytearray()
-    stride = width * 4
+    stride = width * channels
     for y in range(height):
         raw.append(0)
         start = y * stride
-        raw.extend(pixels_rgba[start : start + stride])
+        raw.extend(pixels[start : start + stride])
 
-    ihdr = struct.pack(">IIBBBBB", width, height, 8, 6, 0, 0, 0)
+    ihdr = struct.pack(">IIBBBBB", width, height, 8, color_type, 0, 0, 0)
     png = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", ihdr) + chunk(b"IDAT", zlib.compress(bytes(raw), 6)) + chunk(b"IEND", b"")
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "wb") as f:
@@ -93,7 +95,7 @@ def draw_icon(size):
 
 
 def draw_promo_tile(w=440, h=280):
-    buf = bytearray(w * h * 4)
+    buf = bytearray(w * h * 3)
     for y in range(h):
         ny = y / h
         for x in range(w):
@@ -125,17 +127,95 @@ def draw_promo_tile(w=440, h=280):
                     shade = 90 + (bx * 24 + by * 18)
                     r, g, b = shade, shade + 12, shade + 28
 
-            idx = (y * w + x) * 4
+            idx = (y * w + x) * 3
             buf[idx] = clamp(r)
             buf[idx + 1] = clamp(g)
             buf[idx + 2] = clamp(b)
-            buf[idx + 3] = 255
+    return buf
+
+
+def draw_store_screenshot(w=640, h=400):
+    """Draw a clean 24-bit RGB Studio screenshot (upscaled to 1280x800 by sips)."""
+    buf = bytearray(w * h * 3)
+    for y in range(h):
+        ny = y / h
+        for x in range(w):
+            nx = x / w
+            # Studio background
+            if nx < 0.24:
+                # Left sidebar
+                r, g, b = 17, 24, 39
+                if abs(nx - 0.24) < 0.002:
+                    r, g, b = 51, 65, 85
+                # Swatches in sidebar
+                if 0.03 < nx < 0.21 and 0.16 < ny < 0.24:
+                    r, g, b = 30, 41, 59
+                if 0.03 < nx < 0.21 and 0.28 < ny < 0.38:
+                    sx = int((nx - 0.03) / 0.036)
+                    palette = [(56, 189, 248), (244, 63, 94), (16, 185, 129), (168, 85, 247), (250, 204, 21)]
+                    r, g, b = palette[min(4, max(0, sx))]
+                if 0.03 < nx < 0.21 and 0.44 < ny < 0.50:
+                    r, g, b = 30, 41, 59
+                if 0.03 < nx < 0.21 and 0.56 < ny < 0.62:
+                    r, g, b = 30, 41, 59
+            else:
+                # Dotted workspace
+                r, g, b = 11, 15, 25
+                if ny < 0.11:
+                    r, g, b = 17, 24, 39
+                    # Copy PNG primary CTA button
+                    if rounded_rect_sdf(nx, ny, 0.72, 0.025, 0.85, 0.085, 0.012) < 0:
+                        r, g, b = 56, 189, 248
+                    if rounded_rect_sdf(nx, ny, 0.87, 0.025, 0.96, 0.085, 0.012) < 0:
+                        r, g, b = 30, 41, 59
+                else:
+                    # Centered gradient framed preview
+                    d_bg = rounded_rect_sdf(nx, ny, 0.31, 0.18, 0.93, 0.91, 0.02)
+                    if d_bg < 0:
+                        t = ((nx - 0.31) / 0.62 + (ny - 0.18) / 0.73) * 0.5
+                        r = 14 * (1 - t) + 168 * t
+                        g = 165 * (1 - t) + 85 * t
+                        b = 233 * (1 - t) + 247 * t
+
+                        # macOS Window inside gradient
+                        d_win = rounded_rect_sdf(nx, ny, 0.38, 0.26, 0.86, 0.83, 0.025)
+                        if d_win < 0:
+                            if ny < 0.34:
+                                r, g, b = 30, 41, 59
+                            else:
+                                r, g, b = 15, 23, 42
+                            for dx_c, col in [(0.41, (255, 95, 86)), (0.435, (255, 189, 46)), (0.46, (39, 201, 63))]:
+                                if math.hypot((nx - dx_c) * (w / h), ny - 0.30) < 0.014:
+                                    r, g, b = col
+                            # 3 Dashboard metric cards
+                            if rounded_rect_sdf(nx, ny, 0.42, 0.40, 0.54, 0.56, 0.012) < 0:
+                                r, g, b = 52, 211, 153
+                            if rounded_rect_sdf(nx, ny, 0.56, 0.40, 0.68, 0.56, 0.012) < 0:
+                                r, g, b = 56, 189, 248
+                            if rounded_rect_sdf(nx, ny, 0.70, 0.40, 0.82, 0.56, 0.012) < 0:
+                                r, g, b = 192, 132, 252
+                            # Pixelated privacy blur block
+                            if rounded_rect_sdf(nx, ny, 0.42, 0.62, 0.82, 0.75, 0.012) < 0:
+                                bx = int(nx * 60) % 3
+                                by = int(ny * 40) % 2
+                                shade = 84 + bx * 26 + by * 20
+                                r, g, b = shade, shade + 14, shade + 30
+                            # Highlight box outline
+                            d_hi = rounded_rect_sdf(nx, ny, 0.555, 0.395, 0.685, 0.565, 0.012)
+                            if abs(d_hi) < 0.0045:
+                                r, g, b = 244, 63, 94
+
+            idx = (y * w + x) * 3
+            buf[idx] = clamp(r)
+            buf[idx + 1] = clamp(g)
+            buf[idx + 2] = clamp(b)
     return buf
 
 
 if __name__ == "__main__":
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     for sz in (16, 32, 48, 128):
-        write_png(os.path.join(root, "icons", f"icon-{sz}.png"), sz, sz, draw_icon(sz))
-    write_png(os.path.join(root, "store-assets", "promo-440x280.png"), 440, 280, draw_promo_tile(440, 280))
-    print("Generated SnapFrame icons and Chrome Web Store promo tile.")
+        write_png(os.path.join(root, "icons", f"icon-{sz}.png"), sz, sz, draw_icon(sz), rgba=True)
+    write_png(os.path.join(root, "store-assets", "promo-440x280.png"), 440, 280, draw_promo_tile(440, 280), rgba=False)
+    write_png(os.path.join(root, "store-assets", "screenshot-1280x800.png"), 640, 400, draw_store_screenshot(640, 400), rgba=False)
+    print("Generated SnapFrame icons, 24-bit RGB promo tile, and store screenshot.")

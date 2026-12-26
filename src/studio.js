@@ -191,12 +191,21 @@ class SnapFrameStudio {
   _updateProBadge() {
     const pill = document.getElementById("planPill");
     const chip = document.getElementById("btnOpenPro");
+    const buyBtn = document.getElementById("btnBuyPro");
+    if (MONETIZATION.freeLaunchPromo) {
+      pill.textContent = "ALL FEATURES FREE";
+      chip.classList.add("hidden");
+      return;
+    }
     if (this.isPro) {
       pill.textContent = "PRO UNLOCKED";
       chip.textContent = "★ Pro Active";
     } else {
       pill.textContent = "FREE EDITION";
       chip.textContent = "★ Pro";
+    }
+    if (buyBtn && !MONETIZATION.proCheckoutUrl) {
+      buyBtn.classList.add("hidden");
     }
   }
 
