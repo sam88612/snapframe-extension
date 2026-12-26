@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SnapFrame Studio — Screenshot Beautifier & Privacy Blur</title>
+  <link rel="icon" type="image/png" href="./icons/icon-48.png" />
+  <link rel="stylesheet" href="./studio.css" />
+</head>
+<body>
+  <div class="studio-layout">
+    <!-- Left Controls Sidebar -->
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <div class="logo-mark"></div>
+        <div>
+          <h1>SnapFrame</h1>
+          <span class="version-pill" id="planPill">FREE EDITION</span>
+        </div>
+        <button id="btnOpenPro" class="pro-chip">★ Pro</button>
+      </div>
+
+      <div class="sidebar-scroll">
+        <!-- Quick Source Bar -->
+        <section class="panel-group">
+          <div class="group-title">Image Source</div>
+          <div class="source-row">
+            <label class="file-btn">
+              📁 Open / Drop Image
+              <input type="file" id="fileInput" accept="image/*" hidden />
+            </label>
+            <button id="btnDemoSample" class="ghost-btn" title="Load a sample dashboard">Sample</button>
+          </div>
+          <p class="tiny-hint">Tip: Press <b>Ctrl/Cmd + V</b> anywhere to paste from clipboard.</p>
+        </section>
+
+        <!-- Edit Tools -->
+        <section class="panel-group">
+          <div class="group-title">Edit &amp; Privacy Tools</div>
+          <div class="tool-grid">
+            <button class="tool-btn active" data-tool="blur">🫧 Blur</button>
+            <button class="tool-btn" data-tool="box">▭ Highlight</button>
+            <button class="tool-btn" data-tool="arrow">↗ Arrow</button>
+            <button class="tool-btn" data-tool="crop">✂ Crop</button>
+          </div>
+          <div class="tool-subrow">
+            <input type="color" id="accentColor" value="#f43f5e" title="Annotation Color" />
+            <button id="btnUndo" class="ghost-btn">↩ Undo</button>
+            <button id="btnClearEdits" class="ghost-btn">Clear</button>
+            <button id="btnResetCrop" class="ghost-btn">Reset Crop</button>
+          </div>
+        </section>
+
+        <!-- Background -->
+        <section class="panel-group">
+          <div class="group-title">Background Gradient</div>
+          <div id="gradientGrid" class="gradient-grid"></div>
+        </section>
+
+        <!-- Frame & Aspect -->
+        <section class="panel-group">
+          <div class="group-title">Window Frame</div>
+          <div class="chip-row" id="frameChips">
+            <button class="chip active" data-frame="macos-dark">macOS Dark</button>
+            <button class="chip" data-frame="macos-light">macOS Light</button>
+            <button class="chip" data-frame="browser">Browser</button>
+            <button class="chip" data-frame="none">Minimal</button>
+          </div>
+          <input type="text" id="urlInput" class="text-input hidden" placeholder="https://your-site.com" />
+        </section>
+
+        <section class="panel-group">
+          <div class="group-title">Aspect Ratio</div>
+          <div class="chip-row" id="aspectChips">
+            <button class="chip active" data-aspect="auto">Auto</button>
+            <button class="chip" data-aspect="16:9">16:9</button>
+            <button class="chip" data-aspect="4:3">4:3</button>
+            <button class="chip" data-aspect="1:1">1:1</button>
+            <button class="chip" data-aspect="9:16">9:16</button>
+          </div>
+        </section>
+
+        <!-- Sliders -->
+        <section class="panel-group">
+          <div class="slider-row">
+            <label for="padRange">Padding <span id="padVal">56px</span></label>
+            <input type="range" id="padRange" min="0" max="140" value="56" />
+          </div>
+          <div class="slider-row">
+            <label for="radiusRange">Rounded <span id="radiusVal">16px</span></label>
+            <input type="range" id="radiusRange" min="0" max="36" value="16" />
+          </div>
+          <div class="slider-row">
+            <label for="shadowRange">Shadow <span id="shadowVal">45%</span></label>
+            <input type="range" id="shadowRange" min="0" max="100" value="45" />
+          </div>
+          <div class="slider-row">
+            <label for="watermarkInput">Brand Watermark <span class="pro-mini">PRO</span></label>
+            <input type="text" id="watermarkInput" class="text-input" placeholder="@yourhandle (Pro)" />
+          </div>
+        </section>
+
+        <!-- Policy-Compliant Sidebar Sponsor / Affiliate Card -->
+        <section id="sponsorCard" class="sponsor-card hidden">
+          <span class="sponsor-badge" id="sponsorBadge">RECOMMENDED</span>
+          <strong id="sponsorTitle"></strong>
+          <p id="sponsorDesc"></p>
+          <a id="sponsorLink" href="#" target="_blank" rel="noopener noreferrer"></a>
+        </section>
+      </div>
+    </aside>
+
+    <!-- Main Preview Workspace -->
+    <main class="workspace">
+      <header class="workspace-bar">
+        <div class="status-msg" id="statusMsg">Drag on screenshot to blur sensitive areas, highlight, or crop.</div>
+        <div class="export-actions">
+          <select id="scaleSelect" class="scale-select" title="Export Resolution">
+            <option value="1">1x PNG</option>
+            <option value="2" selected>2x HD PNG</option>
+            <option value="3">3x 4K (Pro)</option>
+          </select>
+          <button id="btnCopy" class="primary-btn">📋 Copy PNG</button>
+          <button id="btnDownloadPng" class="secondary-btn">⬇ PNG</button>
+          <button id="btnDownloadWebp" class="secondary-btn">⬇ WebP</button>
+        </div>
+      </header>
+
+      <div class="canvas-stage" id="canvasStage">
+        <canvas id="previewCanvas"></canvas>
+      </div>
+    </main>
+  </div>
+
+  <!-- Pro Unlock Modal -->
+  <div id="proModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-top">
+        <h2>SnapFrame Pro</h2>
+        <button id="btnClosePro" class="close-x">✕</button>
+      </div>
+      <p class="modal-desc">Core beautifier, frames, privacy blur, arrows, and 2x HD PNG export are <strong>free forever</strong>. Upgrade once to unlock:</p>
+      <ul class="pro-list">
+        <li>✦ 3x Ultra-HD / 4K Retina PNG &amp; WebP Export</li>
+        <li>✦ Custom Brand / Social Handle Watermark</li>
+        <li>✦ Priority Support &amp; Lifetime Updates</li>
+      </ul>
+      <a id="btnBuyPro" class="primary-btn full-btn" href="#" target="_blank" rel="noopener noreferrer">Get Lifetime Pro License →</a>
+      <div class="license-box">
+        <input type="text" id="licenseInput" class="text-input" placeholder="Paste license key (e.g. SNAP-XXXX-XXXX)" />
+        <button id="btnActivateKey" class="secondary-btn">Activate</button>
+      </div>
+      <p id="licenseStatus" class="tiny-hint"></p>
+    </div>
+  </div>
+
+  <script type="module" src="./src/studio.js"></script>
+</body>
+</html>
